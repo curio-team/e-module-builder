@@ -249,3 +249,36 @@ pairs:
   - left: Een back-up maken door alle tabellen te exporteren
     right: Beheerder
 </x-koppelvraag>
+
+## Test Mermaid-diagram
+
+Een ERD in Mermaid wordt in de browser getekend:
+
+```mermaid
+erDiagram
+    users ||--o{ recipes : schrijft
+    recipes ||--o{ steps : heeft
+
+    users {
+        bigint id PK
+        string email UK
+    }
+    recipes {
+        bigint id PK
+        bigint user_id FK
+        string title "mag <b>niet</b> leeg"
+    }
+    steps {
+        bigint id PK
+        bigint recipe_id FK
+    }
+```
+
+Een flowchart werkt ook:
+
+```mermaid
+flowchart LR
+    A[Verzoek] --> B{Ingelogd?}
+    B -- ja --> C[Controller]
+    B -- nee --> D[Inlogpagina]
+```

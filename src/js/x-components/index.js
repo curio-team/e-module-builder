@@ -2,6 +2,7 @@ import { COMPONENTS } from './registry.js'
 import { renderComponentLabel } from './shared.js'
 import { initHeadings } from '../headings.js'
 import { initImageZoom } from '../image-zoom.js'
+import { initMermaid } from '../mermaid.js'
 import { initKeuzevraag } from './keuzevraag.js'
 import { initKoppelvraag } from './koppelvraag.js'
 import { initVindDeFout } from './vind-de-fout.js'
@@ -49,12 +50,13 @@ export function hydrateXComponents(root = document) {
   }
 }
 
-/** Initialise prose HTML: heading anchors + interactive x-components. */
+/** Initialise prose HTML: heading anchors, Mermaid diagrams + interactive x-components. */
 export function initProseContent(container) {
   if (!container) return
   initHeadings(container)
   initImageZoom(container)
   hydrateXComponents(container)
+  initMermaid(container).catch((err) => console.error('Failed to render Mermaid diagrams:', err))
 }
 
 export { COMPONENTS, INTERACTIVE_TAGS, getComponentMeta } from './registry.js'

@@ -313,6 +313,32 @@
     @apply bg-transparent p-0 text-inherit;
   }
 
+  /* ```mermaid fences: rendered to SVG by src/js/mermaid.js */
+  main .mermaid-diagram {
+    @apply mt-2 overflow-x-auto rounded-md border border-ink/10 bg-white;
+  }
+
+  main .mermaid-diagram pre.mermaid {
+    @apply m-0 whitespace-pre text-ink/70;
+  }
+
+  main .mermaid-diagram pre.mermaid[data-processed='true'] {
+    @apply flex justify-center whitespace-normal font-sans;
+  }
+
+  main .mermaid-diagram pre.mermaid svg {
+    @apply h-auto max-w-full;
+  }
+
+  main .mermaid-diagram--error {
+    @apply border-amber-400 bg-amber-50;
+  }
+
+  main .mermaid-diagram--error::before {
+    content: 'Dit diagram bevat een fout en kan niet getekend worden. Controleer de code in Mermaid Live.';
+    @apply block border-b border-amber-300 px-5 py-2 font-sans text-xs text-amber-800;
+  }
+
   main blockquote {
     @apply border-l-4 border-ink/25 pl-4 italic text-muted;
   }

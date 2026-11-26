@@ -17,10 +17,22 @@ const SRC_DATA = path.join(PROJECT_DIR, 'src/data')
 const PAGES = path.join(PROJECT_DIR, 'pages')
 const TEMPLATES = path.join(PKG_DIR, 'templates/pages')
 
+function escapeHtmlText(str) {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+}
+
 const marked = new Marked({
   renderer: {
     code({ text, lang }) {
       const rawLang = (lang ?? '').trim().split(/\s+/)[0].toLowerCase()
+      // ```mermaid fences become a diagram placeholder; src/js/mermaid.js renders
+      // it in the browser. The escaped source stays readable if JS fails.
+      if (rawLang === 'mermaid') {
+        return `<div class="mermaid-diagram"><pre class="mermaid">${escapeHtmlText(text)}</pre></div>\n`
+      }
       const language = hljs.getLanguage(rawLang) ? rawLang : 'plaintext'
       const highlighted = hljs.highlight(text, { language }).value
       const label = rawLang && rawLang !== 'plaintext' ? languageLabel(rawLang) : null

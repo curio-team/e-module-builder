@@ -469,6 +469,30 @@ This is how the page looks after applying the CSS.
 
 ---
 
+## Mermaid diagrams
+
+A fenced code block with the language `mermaid` is rendered as a diagram (ERD, flowchart, sequence diagram, …) with [Mermaid](https://mermaid.js.org/). This works everywhere prose is rendered: theory pages, text exercises, assignments and the practical assessment.
+
+````markdown
+```mermaid
+erDiagram
+    users ||--o{ recipes : schrijft
+    recipes {
+        bigint id PK
+        bigint user_id FK
+        string title
+    }
+```
+````
+
+- At build time the fence becomes `<div class="mermaid-diagram"><pre class="mermaid">…</pre></div>` with the source HTML-escaped, so it stays readable without JavaScript.
+- In the browser `src/js/mermaid.js` lazy-loads Mermaid (only on pages that contain a diagram) and renders it with `securityLevel: 'strict'`.
+- A diagram with a syntax error keeps showing its source, with a notice to check it in [Mermaid Live](https://mermaid.live).
+- Want to show the Mermaid *source* to students instead? Use a different language on the fence, for example ```` ```text ````.
+- The PDF export shows the diagram source as a code block.
+
+---
+
 ## What gets generated
 
 The build pipeline runs before Vite and produces:

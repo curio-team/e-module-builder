@@ -77,6 +77,16 @@ describe('build pipeline — theory', () => {
     // hint bodies are run through marked and escaped into data-config
     expect(theory.html).toContain('&lt;a href=')
   })
+
+  it('renders ```mermaid fences as an escaped <pre class="mermaid"> placeholder, not as highlighted code', () => {
+    const theory = readJson('src/data/theory-extra.json')
+    expect(theory.html).toContain('<div class="mermaid-diagram"><pre class="mermaid">erDiagram')
+    expect(theory.html).toContain('<pre class="mermaid">flowchart LR')
+    // source is HTML-escaped so the browser keeps it as text for Mermaid to read
+    expect(theory.html).toContain('"mag &lt;b&gt;niet&lt;/b&gt; leeg"')
+    expect(theory.html).toContain('A[Verzoek] --&gt; B{Ingelogd?}')
+    expect(theory.html).not.toContain('language-mermaid')
+  })
 })
 
 describe('build pipeline — quiz', () => {
