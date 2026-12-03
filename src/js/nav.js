@@ -130,6 +130,17 @@ function initCollapsible(navEl, defaultExpandedKeys) {
   })
 }
 
+/** Every navigation is a full page load, so carry the sidebar's scroll position over to the next page. */
+function initScrollPersistence(scrollEl) {
+  const STORAGE_KEY = prefixedKey('nav-scroll')
+
+  scrollEl.scrollTop = Number(sessionStorage.getItem(STORAGE_KEY)) || 0
+
+  window.addEventListener('pagehide', () => {
+    sessionStorage.setItem(STORAGE_KEY, String(scrollEl.scrollTop))
+  })
+}
+
 export function getManifest() {
   return manifest
 }
@@ -165,6 +176,8 @@ export function initNav() {
   if (groups[0]) defaultExpandedKeys.add(groups[0].label)
   if (manifest.nav.assessmentSection?.label) defaultExpandedKeys.add(manifest.nav.assessmentSection.label)
   initCollapsible(navEl, defaultExpandedKeys)
+  // After collapsing groups, since that determines how far the sidebar can scroll.
+  initScrollPersistence(navEl.querySelector('.sidebar-scroll'))
 }
 
 export function initMobileNav() {
