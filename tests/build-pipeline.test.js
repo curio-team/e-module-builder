@@ -365,6 +365,52 @@ describe('build pipeline — optional quiz.md', () => {
   })
 })
 
+describe('build pipeline — custom section label', () => {
+  let labelDir
+
+  beforeAll(() => {
+    labelDir = mkdtempSync(join(os.tmpdir(), 'e-module-build-label-test-'))
+    cpSync(TESTBED_CONTENT, join(labelDir, 'content'), { recursive: true })
+    const addFrontmatter = (dir, lines) => {
+      const file = join(labelDir, 'content', dir, 'theory.md')
+      const source = readFileSync(file, 'utf8').replace(/^sort:.*\r?\n/m, '')
+      writeFileSync(file, source.replace(/^---\r?\n/, `---\n${lines}\n`))
+    }
+    addFrontmatter('week1', 'label: Week 1A')
+    addFrontmatter('extra', 'label: Week 1B\nsort: 1.5')
+    execFileSync(process.execPath, [join(PKG_DIR, 'build.mjs')], {
+      env: { ...process.env, E_MODULE_PROJECT_DIR: labelDir },
+      stdio: 'pipe',
+    })
+  })
+
+  afterAll(() => {
+    if (labelDir) rmSync(labelDir, { recursive: true, force: true })
+  })
+
+  function readLabelJson(rel) {
+    return JSON.parse(readFileSync(join(labelDir, rel), 'utf8'))
+  }
+
+  it('uses the label in the navigation and on the home page', () => {
+    const manifest = readLabelJson('src/data/manifest.json')
+    const expected = ['Week 1A', 'Week 1B', 'Week 2', 'Week 3', 'Week 4']
+    expect(manifest.nav.weeks.map(w => w.label)).toEqual(expected)
+    expect(manifest.curriculum.map(s => s.label)).toEqual(expected)
+  })
+
+  it('keeps labelled extra sections in navigation order in the checklist', () => {
+    const { groups } = readLabelJson('src/data/checklist.json')
+    expect(groups.slice(0, 3).map(g => g.id)).toEqual(['week1', 'extra', 'week2'])
+    expect(groups[1].title).toMatch(/^Week 1B — /)
+  })
+
+  it('uses the label on the generated pages', () => {
+    const page = readFileSync(join(labelDir, 'pages', 'extra-theorie.html'), 'utf8')
+    expect(page).toContain("label: 'Week 1B'")
+  })
+})
+
 describe('build pipeline — week3 (no quiz.md)', () => {
   it('generates theory-week3.json with required fields', () => {
     const theory = readJson('src/data/theory-week3.json')

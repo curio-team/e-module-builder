@@ -781,10 +781,11 @@ export async function generatePdf({ projectDir }) {
   const sections = [
     ...weekDirs.map(d => {
       const [, prefix, num] = SECTION_RE.exec(d)
+      const { data: fm } = matter(fs.readFileSync(path.join(CONTENT, d, 'theory.md'), 'utf8'))
       return {
         dirName: d,
         sortKey: Number(num),
-        label: `${prefix.charAt(0).toUpperCase()}${prefix.slice(1)} ${num}`,
+        label: fm.label ?? `${prefix.charAt(0).toUpperCase()}${prefix.slice(1)} ${num}`,
       }
     }),
     ...extraDirs.map(d => {
@@ -792,7 +793,7 @@ export async function generatePdf({ projectDir }) {
       return {
         dirName: d,
         sortKey: fm.sort ?? 999,
-        label: d.charAt(0).toUpperCase() + d.slice(1),
+        label: fm.label ?? d.charAt(0).toUpperCase() + d.slice(1),
       }
     }),
   ].sort((a, b) => a.sortKey - b.sortKey)

@@ -4,7 +4,7 @@ const WEEK_RE = /^([a-zA-Z]+)(\d+)$/
 
 const BOOK_SVG = `<svg class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 0 0 6 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 0 1 6 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 0 1 6-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0 0 18 18a8.966 8.966 0 0 0-6 2.292m0-14.25v14.25" /></svg>`
 
-export function parseLinkedTheory(linkedTheory) {
+export function parseLinkedTheory(linkedTheory, labels = {}) {
   if (!Array.isArray(linkedTheory) || linkedTheory.length === 0) return []
 
   return linkedTheory
@@ -14,7 +14,7 @@ export function parseLinkedTheory(linkedTheory) {
       if (!m) return null
       const prefix = m[1]
       const num = parseInt(m[2], 10)
-      const label = `${prefix.charAt(0).toUpperCase()}${prefix.slice(1)} ${num}`
+      const label = labels[entry.trim()] ?? `${prefix.charAt(0).toUpperCase()}${prefix.slice(1)} ${num}`
       return { key: entry.trim(), label, num, dirName: entry.trim() }
     })
     .filter(Boolean)
@@ -24,11 +24,11 @@ export function theoryIframeSrc(dirName) {
   return sitePath(`/pages/${dirName}-theorie.html`) + '?embedded=1'
 }
 
-export function initTheoryPanel(linkedTheory) {
+export function initTheoryPanel(linkedTheory, labels) {
   const toggle = document.querySelector('[data-theory-toggle]')
   const panel = document.querySelector('[data-theory-panel]')
 
-  const tabs = parseLinkedTheory(linkedTheory)
+  const tabs = parseLinkedTheory(linkedTheory, labels)
 
   if (!tabs.length) {
     toggle?.classList.add('hidden')

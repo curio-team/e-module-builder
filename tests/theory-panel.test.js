@@ -33,6 +33,11 @@ describe('parseLinkedTheory', () => {
     expect(result[0].label).toBe('Week 3')
   })
 
+  it('uses a given section label instead of the derived one', () => {
+    const result = parseLinkedTheory(['week1', 'week2'], { week1: 'Week 1A' })
+    expect(result.map(t => t.label)).toEqual(['Week 1A', 'Week 2'])
+  })
+
   it('ignores non-string entries', () => {
     expect(parseLinkedTheory([42, null, 'week1'])).toHaveLength(1)
   })

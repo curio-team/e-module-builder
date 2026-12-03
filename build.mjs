@@ -341,6 +341,7 @@ for (const weekDir of activeWeeks) {
     week: weekNum,
     dirName: weekDir,
     prefix: sectionPrefix,
+    label: theoryMd.data.label ?? sectionLabel(sectionPrefix, weekNum),
     hasQuiz,
     hasExercises,
     hasAssignment,
@@ -454,6 +455,8 @@ for (const d of fs.readdirSync(CONTENT)) {
   extraSectionsData.push({
     dirName: d,
     sortKey,
+    label: theoryMd.data.label ?? d.charAt(0).toUpperCase() + d.slice(1),
+    hasCustomLabel: theoryMd.data.label != null,
     title: theoryMd.data.title,
     summary: marked.parseInline(theoryMd.data.summary ?? ''),
     leeruitkomsten: theoryMd.data.leeruitkomsten ?? [],
@@ -538,9 +541,7 @@ const manifest = {
   curriculum: allNavSections.map(sec => ({
     dirName: sec.dirName,
     isExtra: !!sec.isExtra,
-    label: sec.isExtra
-      ? sec.dirName.charAt(0).toUpperCase() + sec.dirName.slice(1)
-      : sectionLabel(sec.prefix, sec.week),
+    label: sec.label,
     title: sec.title,
     summary: sec.summary,
     pages: sec.pages,
@@ -548,9 +549,7 @@ const manifest = {
   nav: {
     home: { href: '/index.html', label: 'Home' },
     weeks: allNavSections.map(sec => ({
-      label: sec.isExtra
-        ? sec.dirName.charAt(0).toUpperCase() + sec.dirName.slice(1)
-        : sectionLabel(sec.prefix, sec.week),
+      label: sec.label,
       title: sec.title,
       children: sec.isExtra
         ? [
@@ -606,28 +605,23 @@ writeJson(SRC_DATA, 'manifest.json', manifest)
 
 // ─── 5. checklist.json ───────────────────────────────────────────────────────
 
+// Extra sections with their own label keep their place in the navigation order;
+// other extra sections go last.
+const hasLabelledTitle = sec => !sec.isExtra || sec.hasCustomLabel
+
 const checklistGroups = [
-  ...weeksData.map(wk => ({
-    id: wk.dirName,
-    title: `${sectionLabel(wk.prefix, wk.week)} — ${wk.title}`,
-    color: wk.color,
-    items: (wk.leeruitkomsten ?? []).map((text, i) => ({
-      id: `${wk.dirName}-item-${i}`,
-      text,
-      textHtml: marked.parseInline(text),
-    })),
+  ...allNavSections.filter(hasLabelledTitle),
+  ...extraSectionsData.filter(sec => !hasLabelledTitle(sec)),
+].map(sec => ({
+  id: sec.dirName,
+  title: hasLabelledTitle(sec) ? `${sec.label} — ${sec.title}` : sec.title,
+  color: sec.color,
+  items: (sec.leeruitkomsten ?? []).map((text, i) => ({
+    id: `${sec.dirName}-item-${i}`,
+    text,
+    textHtml: marked.parseInline(text),
   })),
-  ...extraSectionsData.map(sec => ({
-    id: sec.dirName,
-    title: sec.title,
-    color: sec.color,
-    items: (sec.leeruitkomsten ?? []).map((text, i) => ({
-      id: `${sec.dirName}-item-${i}`,
-      text,
-      textHtml: marked.parseInline(text),
-    })),
-  })),
-]
+}))
 
 if (mod.algemeen?.length) {
   checklistGroups.push({
@@ -659,27 +653,27 @@ const PAGE_TYPES = [
   {
     tplFile: 'theorie.html',
     suffix: 'theorie',
-    pageTitle: wk => `Theorie ${sectionLabel(wk.prefix, wk.week)} — ${wk.title}`,
+    pageTitle: wk => `Theorie ${wk.label} — ${wk.title}`,
   },
   {
     tplFile: 'meetmoment.html',
     suffix: 'meetmoment',
-    pageTitle: wk => `Meetmoment ${sectionLabel(wk.prefix, wk.week)} — ${wk.title}`,
+    pageTitle: wk => `Meetmoment ${wk.label} — ${wk.title}`,
   },
   {
     tplFile: 'oefeningen.html',
     suffix: 'oefeningen',
-    pageTitle: wk => `Oefeningen ${sectionLabel(wk.prefix, wk.week)} — ${wk.title}`,
+    pageTitle: wk => `Oefeningen ${wk.label} — ${wk.title}`,
   },
   {
     tplFile: 'oefening.html',
     suffix: 'oefening',
-    pageTitle: wk => `Oefening — ${sectionLabel(wk.prefix, wk.week)}`,
+    pageTitle: wk => `Oefening — ${wk.label}`,
   },
   {
     tplFile: 'inleveropdracht.html',
     suffix: 'inleveropdracht',
-    pageTitle: wk => `Inleveropdracht ${sectionLabel(wk.prefix, wk.week)} — ${wk.title}`,
+    pageTitle: wk => `Inleveropdracht ${wk.label} — ${wk.title}`,
   },
 ]
 
@@ -693,9 +687,9 @@ for (const { tplFile, suffix, pageTitle } of PAGE_TYPES) {
     if (suffix === 'inleveropdracht' && !wk.hasAssignment) continue
     const out = applyTemplate(tpl, {
       dirName: wk.dirName,
-      sectionLabel: sectionLabel(wk.prefix, wk.week),
+      sectionLabel: wk.label,
       sectionDataKey: wk.dirName,
-      sectionHeaderLabel: sectionLabel(wk.prefix, wk.week),
+      sectionHeaderLabel: wk.label,
       hasMeetmoment: wk.hasQuiz ? 'true' : '',
       week: String(wk.week),
       weekPadded: String(wk.week).padStart(2, '0'),
@@ -713,7 +707,7 @@ const oefeningTplStr = fs.readFileSync(path.join(TEMPLATES, 'oefening.html'), 'u
 const meetmomentTplStr = fs.readFileSync(path.join(TEMPLATES, 'meetmoment.html'), 'utf8')
 const inleverTplStr = fs.readFileSync(path.join(TEMPLATES, 'inleveropdracht.html'), 'utf8')
 for (const sec of extraSectionsData) {
-  const label = sec.dirName.charAt(0).toUpperCase() + sec.dirName.slice(1)
+  const label = sec.label
   fs.writeFileSync(path.join(PAGES, `${sec.dirName}-theorie.html`), applyTemplate(theorieTplStr, {
     dirName: sec.dirName,
     sectionLabel: label,

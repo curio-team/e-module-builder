@@ -1,3 +1,4 @@
+import manifest from '../../data/manifest.json'
 import { renderExerciseMeta, markExerciseSolved, markExerciseUnsolved, getSolvedExercises } from './exercise-shared.js'
 import { sitePath } from '../site-path.js'
 import { initExternalExercise } from './external-exercise.js'
@@ -54,7 +55,8 @@ export async function initExercisePage(sectionId) {
     return
   }
 
-  initTheoryPanel(exercise.linked_theory)
+  const sectionLabels = Object.fromEntries(manifest.curriculum.map((sec) => [sec.dirName, sec.label]))
+  initTheoryPanel(exercise.linked_theory, sectionLabels)
 
   if (!exercise.type || exercise.type === 'text') {
     const panel = document.querySelector('[data-exercise-content]')

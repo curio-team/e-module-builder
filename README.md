@@ -141,6 +141,8 @@ leeruitkomsten:
 Markdown content here…
 ```
 
+Add an optional `label:` to replace the section name that is derived from the folder, for example `label: Week 1A`. It is used in the navigation, breadcrumbs, page titles, checklist and PDF, for both numbered and arbitrary sections. The folder name still determines the URLs. Don't use quotes in the label.
+
 For **arbitrary sections** (non-numbered folders), replace `week:` with `sort:` to control the position of the section in the navigation relative to numbered sections:
 
 ```yaml
