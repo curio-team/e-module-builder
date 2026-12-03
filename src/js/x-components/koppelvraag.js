@@ -122,54 +122,81 @@ export function initKoppelvraag(el, config) {
         </div>
       </div>
     </div>
-    <p class="x-koppelvraag-hint mt-3 text-xs text-muted">Klik links, dan rechts om te koppelen.</p>
+    <p class="x-koppelvraag-hint mt-3 text-xs text-muted">Klik links, dan rechts om te koppelen. Klik op een gekoppeld item om de koppeling los te maken.</p>
     <button type="button" class="x-koppelvraag-check btn-primary mt-4">Controleer</button>
     <div data-feedback></div>
   `
 
   const matches = new Array(pairs.length).fill(null)
   let selectedLeft = null
+  let solved = false
   const feedbackEl = el.querySelector('[data-feedback]')
   const board = el.querySelector('.x-koppelvraag-board')
 
   const resizeObserver = new ResizeObserver(() => redrawConnectorLines(el, matches))
   if (board) resizeObserver.observe(board)
 
+  function showProgress() {
+    const matched = matches.filter((m) => m !== null).length
+    if (matched === 0) {
+      feedbackEl.innerHTML = ''
+    } else if (matched < pairs.length) {
+      feedbackEl.innerHTML = renderFeedback(true, `${matched} van ${pairs.length} gekoppeld. Klik op Controleer als je klaar bent.`, {
+        variant: 'info',
+        title: 'Bezig',
+      })
+    } else {
+      feedbackEl.innerHTML = renderFeedback(true, 'Alles gekoppeld! Klik op Controleer om te controleren.', {
+        variant: 'info',
+        title: 'Klaar om te controleren',
+      })
+    }
+  }
+
   el.querySelectorAll('.x-koppelvraag-item[data-side="left"]').forEach((btn) => {
     btn.addEventListener('click', (e) => {
       e.stopPropagation()
+      if (solved) return
+
+      const index = parseInt(btn.dataset.index, 10)
+      const wasSelected = selectedLeft === index
+
+      // Clicking a connected item releases it and keeps it selected, so the
+      // next click on the right reconnects it.
+      if (matches[index] !== null) {
+        matches[index] = null
+        applyMatches(el, matches)
+        showProgress()
+      }
+
       el.querySelectorAll('.x-koppelvraag-item[data-side="left"]').forEach((b) => b.removeAttribute('data-selected'))
-      selectedLeft = parseInt(btn.dataset.index, 10)
-      btn.dataset.selected = 'true'
+      selectedLeft = wasSelected ? null : index
+      if (!wasSelected) btn.dataset.selected = 'true'
     })
   })
 
   el.querySelectorAll('.x-koppelvraag-item[data-side="right"]').forEach((btn) => {
     btn.addEventListener('click', (e) => {
       e.stopPropagation()
-      if (selectedLeft === null) return
+      if (solved) return
 
       const right = btn.dataset.right
 
-      // Multiple left items may connect to the same right item, so we don't
-      // clear other lefts that already point here.
-      matches[selectedLeft] = right
-      selectedLeft = null
-
-      applyMatches(el, matches)
-
-      const matched = matches.filter((m) => m !== null).length
-      if (matched < pairs.length) {
-        feedbackEl.innerHTML = renderFeedback(true, `${matched} van ${pairs.length} gekoppeld. Klik op Controleer als je klaar bent.`, {
-          variant: 'info',
-          title: 'Bezig',
+      if (selectedLeft === null) {
+        // Nothing to connect: release whatever is connected to this item.
+        if (!matches.includes(right)) return
+        matches.forEach((m, i) => {
+          if (m === right) matches[i] = null
         })
       } else {
-        feedbackEl.innerHTML = renderFeedback(true, 'Alles gekoppeld! Klik op Controleer om te controleren.', {
-          variant: 'info',
-          title: 'Klaar om te controleren',
-        })
+        // Multiple left items may connect to the same right item, so we don't
+        // clear other lefts that already point here.
+        matches[selectedLeft] = right
+        selectedLeft = null
       }
+
+      applyMatches(el, matches)
+      showProgress()
     })
   })
 
@@ -199,6 +226,7 @@ export function initKoppelvraag(el, config) {
     redrawConnectorLines(el, matches)
 
     if (allCorrect) {
+      solved = true
       feedbackEl.innerHTML = renderFeedback(true, 'Alles goed gekoppeld!')
       celebrateSuccess(el)
       el.querySelector('.x-koppelvraag-check').disabled = true
