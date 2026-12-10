@@ -494,7 +494,7 @@
   }
 
   x-nav {
-    @apply mt-10 flex flex-col gap-4 rounded-md bg-white p-6 shadow-card sm:flex-row sm:items-center sm:justify-end;
+    @apply mt-10 flex flex-col gap-4 rounded-md bg-white p-6 shadow-card sm:flex-row sm:flex-wrap sm:items-center sm:justify-end;
   }
 
   x-nav[label] {
@@ -506,7 +506,7 @@
   }
 
   x-nav>p {
-    @apply flex shrink-0 flex-wrap gap-3;
+    @apply flex min-w-0 flex-wrap gap-3;
   }
 
   x-nav a {
