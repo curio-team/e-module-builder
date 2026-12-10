@@ -194,6 +194,39 @@ describe('build pipeline — assignment', () => {
   })
 })
 
+describe('build pipeline — search index', () => {
+  function storedDocs() {
+    return Object.values(readJson('src/data/search-index.json').storedFields)
+  }
+
+  it('indexes every theory heading with a link to its anchor', () => {
+    const hrefs = storedDocs().map(d => d.href)
+    expect(hrefs).toContain('/pages/week1-theorie.html')
+    expect(hrefs).toContain('/pages/week1-theorie.html#wat-is-css-grid')
+    expect(hrefs).toContain('/pages/week1-theorie.html#container-en-items')
+    expect(hrefs).toContain('/pages/extra-theorie.html')
+  })
+
+  it('indexes exercises, assignments and the practical assessment', () => {
+    const docs = storedDocs()
+    expect(docs).toContainEqual(expect.objectContaining({ href: '/pages/week1-oefening.html?id=1', title: 'Je eerste grid' }))
+    expect(docs.some(d => d.href.startsWith('/pages/week1-inleveropdracht.html'))).toBe(true)
+    expect(docs.some(d => d.href === '/pages/meetmoment-praktijk.html#inleveren')).toBe(true)
+  })
+
+  it('indexes quizzes by title only, never their questions or answers', () => {
+    const quiz = storedDocs().find(d => d.href === '/pages/week1-meetmoment.html')
+    expect(quiz).toMatchObject({ title: 'Meetmoment Week 1 — CSS Grid Basis', text: '' })
+    expect(JSON.stringify(storedDocs())).not.toContain('Grid is bedoeld voor layouts in twee richtingen tegelijk')
+  })
+
+  it('stores plain text, without rendered markup or component config', () => {
+    // Literal HTML inside code examples is legitimate text; rendering artefacts are not.
+    const text = storedDocs().map(d => d.text).join('\n')
+    expect(text).not.toMatch(/class="hljs|data-config|<\/p>|&amp;|&lt;/)
+  })
+})
+
 describe('build pipeline — checklist', () => {
   it('generates checklist.json with groups from leeruitkomsten', () => {
     const checklist = readJson('src/data/checklist.json')

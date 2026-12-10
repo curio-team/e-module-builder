@@ -9,6 +9,7 @@ import { INTERACTIVE_TAGS, getComponentMeta } from './src/js/x-components/regist
 import { renderComponentLabel } from './src/js/x-components/shared.js'
 import { extractKeywordsFromMarkdown, mergeKeywordLists } from './src/js/components/word-search/keywords.js'
 import { languageLabel } from './src/lib/language-labels.mjs'
+import { pageSearchDocuments, htmlToText, createSearchIndex } from './src/lib/search-index.mjs'
 
 const PKG_DIR = path.dirname(fileURLToPath(import.meta.url))
 const PROJECT_DIR = process.env.E_MODULE_PROJECT_DIR ?? process.cwd()
@@ -163,6 +164,46 @@ function collectSectionMarkdown(dir) {
 }
 
 const woordzoekerData = { weeks: {}, module: [] }
+
+// ─── search index ───────────────────────────────────────────────────────────
+// Every page a student can read becomes searchable documents; long pages are
+// split at their h2/h3 headings so a result links straight to that anchor.
+// Quizzes are indexed by title only, so search never gives away answers.
+
+const searchDocs = []
+
+function addSectionToSearch({ dirName, label, theory, summary, exercises, quizTitle, assignment }) {
+  searchDocs.push(...pageSearchDocuments({
+    href: `/pages/${dirName}-theorie.html`,
+    title: theory.title ?? label,
+    context: `${label} · Theorie`,
+    lead: [theory.goal, summary].filter(Boolean).join(' '),
+    html: theory.html,
+  }))
+
+  for (const ex of exercises) {
+    searchDocs.push({
+      title: htmlToText(ex.title ?? `Oefening ${ex.id}`),
+      context: `${label} · Oefening${ex.id != null ? ` ${ex.id}` : ''}`,
+      href: ex.id != null ? `/pages/${dirName}-oefening.html?id=${ex.id}` : `/pages/${dirName}-oefeningen.html`,
+      text: [ex.descriptionHtml ?? ex.descriptionInlineHtml, ex.taskHtml].map(htmlToText).filter(Boolean).join(' '),
+    })
+  }
+
+  if (quizTitle) {
+    searchDocs.push({ title: quizTitle, context: `${label} · Quiz`, href: `/pages/${dirName}-meetmoment.html`, text: '' })
+  }
+
+  if (assignment) {
+    searchDocs.push(...pageSearchDocuments({
+      href: `/pages/${dirName}-inleveropdracht.html`,
+      title: assignment.title ?? 'Inleveropdracht',
+      context: `${label} · Inleveropdracht`,
+      lead: [assignment.subtitle, ...assignment.deliverables.map(String)].filter(Boolean).join(' '),
+      html: assignment.html,
+    }))
+  }
+}
 const INTERACTIVE_TAG_SET = INTERACTIVE_TAGS
 
 function escapeHtmlAttr(str) {
@@ -267,9 +308,10 @@ for (const weekDir of activeWeeks) {
   // quiz.md → src/data/meetmoment-quiz-<dirName>.json (optional)
   const quizPath = path.join(dir, 'quiz.md')
   const hasQuiz = fs.existsSync(quizPath)
+  let quizOut = null
   if (hasQuiz) {
     const quizMd = readMd(quizPath)
-    const quizOut = {
+    quizOut = {
       title: quizMd.data.title,
       passScore: quizMd.data.passScore ?? 70,
       questions: quizMd.data.questions ?? [],
@@ -280,12 +322,13 @@ for (const weekDir of activeWeeks) {
   // exercises/ subfolder → src/data/exercises/<dirName>.json (optional)
   const exDir = path.join(dir, 'exercises')
   const hasExercises = fs.existsSync(exDir) && fs.existsSync(path.join(exDir, '_meta.md'))
+  let exercises = []
   if (hasExercises) {
     const metaMd = readMd(path.join(exDir, '_meta.md'))
     const exerciseFiles = fs.readdirSync(exDir)
       .filter(f => f.endsWith('.md') && f !== '_meta.md')
       .sort((a, b) => parseInt(a) - parseInt(b))
-    const exercises = exerciseFiles.map(f => {
+    exercises = exerciseFiles.map(f => {
       const { data: ex, content } = readMd(path.join(exDir, f))
       if (!ex.type || ex.type === 'text') {
         const src = content?.trim() ? content : (ex.description ?? '')
@@ -312,9 +355,10 @@ for (const weekDir of activeWeeks) {
   // assignment.md → src/data/inleveropdracht-<dirName>.json (optional)
   const assignmentPath = path.join(dir, 'assignment.md')
   const hasAssignment = fs.existsSync(assignmentPath)
+  let hwOut = null
   if (hasAssignment) {
     const hwMd = readMd(assignmentPath)
-    const hwOut = {
+    hwOut = {
       week: hwMd.data.week ?? weekNum,
       title: hwMd.data.title,
       subtitle: hwMd.data.subtitle ?? '',
@@ -337,11 +381,22 @@ for (const weekDir of activeWeeks) {
 
   woordzoekerData.weeks[weekDir] = extractKeywordsFromMarkdown(collectSectionMarkdown(dir))
 
+  const weekLabel = theoryMd.data.label ?? sectionLabel(sectionPrefix, weekNum)
+  addSectionToSearch({
+    dirName: weekDir,
+    label: weekLabel,
+    theory: theoryOut,
+    summary: theoryMd.data.summary,
+    exercises,
+    quizTitle: quizOut && (quizOut.title ?? `Quiz ${weekLabel}`),
+    assignment: hwOut,
+  })
+
   weeksData.push({
     week: weekNum,
     dirName: weekDir,
     prefix: sectionPrefix,
-    label: theoryMd.data.label ?? sectionLabel(sectionPrefix, weekNum),
+    label: weekLabel,
     hasQuiz,
     hasExercises,
     hasAssignment,
@@ -386,6 +441,7 @@ for (const d of fs.readdirSync(CONTENT)) {
 
   // exercises/ subfolder → src/data/exercises/{dirName}.json (optional)
   let hasExercises = false
+  let exercises = []
   const exDir = path.join(dir, 'exercises')
   if (fs.existsSync(exDir) && fs.existsSync(path.join(exDir, '_meta.md'))) {
     hasExercises = true
@@ -393,7 +449,7 @@ for (const d of fs.readdirSync(CONTENT)) {
     const exerciseFiles = fs.readdirSync(exDir)
       .filter(f => f.endsWith('.md') && f !== '_meta.md')
       .sort((a, b) => parseInt(a) - parseInt(b))
-    const exercises = exerciseFiles.map(f => {
+    exercises = exerciseFiles.map(f => {
       const { data: ex, content } = readMd(path.join(exDir, f))
       if (!ex.type || ex.type === 'text') {
         const src = content?.trim() ? content : (ex.description ?? '')
@@ -419,21 +475,24 @@ for (const d of fs.readdirSync(CONTENT)) {
   // quiz.md → src/data/meetmoment-quiz-{dirName}.json (optional)
   const quizPath = path.join(dir, 'quiz.md')
   const hasQuiz = fs.existsSync(quizPath)
+  let quizOut = null
   if (hasQuiz) {
     const quizMd = readMd(quizPath)
-    writeJson(SRC_DATA, `meetmoment-quiz-${d}.json`, {
+    quizOut = {
       title: quizMd.data.title,
       passScore: quizMd.data.passScore ?? 70,
       questions: quizMd.data.questions ?? [],
-    })
+    }
+    writeJson(SRC_DATA, `meetmoment-quiz-${d}.json`, quizOut)
   }
 
   // assignment.md → src/data/inleveropdracht-{dirName}.json (optional)
   const assignmentPath = path.join(dir, 'assignment.md')
   const hasAssignment = fs.existsSync(assignmentPath)
+  let hwOut = null
   if (hasAssignment) {
     const hwMd = readMd(assignmentPath)
-    writeJson(SRC_DATA, `inleveropdracht-${d}.json`, {
+    hwOut = {
       title: hwMd.data.title,
       subtitle: hwMd.data.subtitle ?? '',
       html: rewriteAssetPaths(marked.parse(hwMd.content ?? ''), d),
@@ -442,7 +501,8 @@ for (const d of fs.readdirSync(CONTENT)) {
       maxPoints: hwMd.data.maxPoints ?? 0,
       tips: hwMd.data.tips ?? [],
       ...(hwMd.data.linked_theory ? { linked_theory: hwMd.data.linked_theory } : {}),
-    })
+    }
+    writeJson(SRC_DATA, `inleveropdracht-${d}.json`, hwOut)
   }
 
   warnDeadNavLinks(theoryMd.content, path.join(dir, 'theory.md'), d, {
@@ -452,10 +512,21 @@ for (const d of fs.readdirSync(CONTENT)) {
     hasPracticalAssessment,
   })
 
+  const extraLabel = theoryMd.data.label ?? d.charAt(0).toUpperCase() + d.slice(1)
+  addSectionToSearch({
+    dirName: d,
+    label: extraLabel,
+    theory: theoryOut,
+    summary: theoryMd.data.summary,
+    exercises,
+    quizTitle: quizOut && (quizOut.title ?? `Quiz ${extraLabel}`),
+    assignment: hwOut,
+  })
+
   extraSectionsData.push({
     dirName: d,
     sortKey,
-    label: theoryMd.data.label ?? d.charAt(0).toUpperCase() + d.slice(1),
+    label: extraLabel,
     hasCustomLabel: theoryMd.data.label != null,
     title: theoryMd.data.title,
     summary: marked.parseInline(theoryMd.data.summary ?? ''),
@@ -646,6 +717,30 @@ writeJson(SRC_DATA, 'woordzoeker.json', woordzoekerData)
 
 writeJson(SRC_DATA, 'meetmoment-theorie.json', theoryAssessmentData)
 writeJson(SRC_DATA, 'meetmoment-praktijk.json', practicalAssessmentData)
+
+// ─── 5c. search index ──────────────────────────────────────────────────────────
+
+const assessmentContext = mod.assessmentSectionLabel ?? 'Afronding'
+if (hasTheoryAssessment) {
+  searchDocs.push({
+    title: theoryAssessmentData.navLabel,
+    context: assessmentContext,
+    href: '/pages/meetmoment-theorie.html',
+    text: htmlToText(theoryAssessmentData.description),
+  })
+}
+if (hasPracticalAssessment) {
+  searchDocs.push(...pageSearchDocuments({
+    href: '/pages/meetmoment-praktijk.html',
+    title: practicalAssessmentData.navLabel,
+    context: assessmentContext,
+    lead: practicalAssessmentData.description,
+    html: practicalAssessmentData.html,
+  }))
+}
+
+// Compact, unlike the other data files: it is loaded over the network and never read by hand.
+fs.writeFileSync(path.join(SRC_DATA, 'search-index.json'), JSON.stringify(createSearchIndex(searchDocs)))
 
 // ─── 6. generate per-week page stubs ─────────────────────────────────────────
 

@@ -226,6 +226,85 @@
     overflow: hidden;
   }
 
+  /* ── Search (topbar button + dialog) ─────────────────────────────────────── */
+
+  .search-trigger {
+    @apply flex cursor-pointer items-center gap-2 rounded-md border border-ink/15 bg-white px-3 py-1.5 text-sm text-muted transition hover:border-ink/30 hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2;
+  }
+
+  .search-icon {
+    @apply h-4 w-4 shrink-0;
+  }
+
+  .search-kbd {
+    @apply rounded border border-ink/15 bg-surface-subtle px-1.5 py-0.5 font-sans text-[11px] leading-none text-muted;
+  }
+
+  body.search-open {
+    @apply overflow-hidden;
+  }
+
+  .search-dialog {
+    @apply w-[calc(100%-2rem)] max-w-2xl overflow-visible rounded-lg bg-transparent p-0 text-ink/80;
+    margin: 10vh auto auto;
+  }
+
+  .search-dialog::backdrop {
+    @apply bg-ink/50 backdrop-blur-sm;
+  }
+
+  .search-panel {
+    @apply flex max-h-[75vh] flex-col overflow-hidden rounded-lg bg-white shadow-card-hover;
+  }
+
+  .search-input-row {
+    @apply flex shrink-0 items-center gap-3 border-b border-ink/10 px-4 text-muted;
+  }
+
+  .search-input {
+    @apply min-w-0 flex-1 bg-transparent py-4 text-base text-ink placeholder:text-muted focus:outline-none;
+  }
+
+  .search-input::-webkit-search-cancel-button {
+    @apply hidden;
+  }
+
+  .search-results {
+    @apply min-h-0 overflow-y-auto overscroll-contain p-2;
+  }
+
+  .search-results:empty {
+    @apply hidden;
+  }
+
+  .search-result {
+    @apply block rounded-md border-l-2 border-transparent px-3 py-2.5 no-underline;
+  }
+
+  .search-result[aria-selected="true"] {
+    @apply border-primary bg-surface;
+  }
+
+  .search-result-context {
+    @apply block text-[10px] font-semibold uppercase tracking-[0.14em] text-muted;
+  }
+
+  .search-result-title {
+    @apply mt-0.5 block font-medium text-ink;
+  }
+
+  .search-result-snippet {
+    @apply mt-1 block text-sm leading-relaxed text-muted;
+  }
+
+  .search-result mark {
+    @apply rounded-sm bg-primary/20 px-0.5 text-ink;
+  }
+
+  .search-status {
+    @apply px-4 py-6 text-center text-sm text-muted;
+  }
+
   /* ── Theory prose typography ─────────────────────────────────────────────── */
 
   main {

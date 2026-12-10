@@ -2,6 +2,7 @@ import { mountLayout } from './layout.js'
 import manifest from '../data/manifest.json'
 import { sitePath } from './site-path.js'
 import { prefixedKey } from './storage.js'
+import { initSearch } from './search/index.js'
 
 function buildNavItems() {
   const items = [{ href: manifest.nav.home.href, label: manifest.nav.home.label }]
@@ -232,4 +233,5 @@ export function initPage({ breadcrumbs } = {}) {
   initNav()
   initMobileNav()
   renderBreadcrumbs(breadcrumbs)
+  initSearch()
 }

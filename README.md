@@ -495,6 +495,28 @@ erDiagram
 
 ---
 
+## Search
+
+Every page has a **Zoeken** button in the top bar (or press <kbd>Ctrl</kbd>+<kbd>K</kbd> / <kbd>⌘</kbd>+<kbd>K</kbd>, or <kbd>/</kbd>). Students type a word and get the best-matching places in the whole module, with the matching words highlighted. Arrow keys and <kbd>Enter</kbd> work too.
+
+You don't need to configure anything: the build creates the search index from your content every time. It covers:
+
+| Content | Students land on |
+| ------- | ---------------- |
+| Theory pages (title, goal, `summary`, text) | the exact `##` / `###` heading that matched |
+| Exercises (title, description, task) | that exercise |
+| Assignments (title, subtitle, deliverables, text) | the exact heading that matched |
+| Practical assessment | the exact heading that matched |
+| Quizzes and the theory assessment | the quiz page, found **by title only**. Questions and answers are never indexed. |
+
+Interactive components (`<x-keuzevraag>`, `<x-invul>`, …) and Mermaid diagram source are left out, so search never gives away answers. Code blocks are included, so searching for `grid-template-columns` finds the theory that uses it.
+
+The search forgives small slips. Partial words match ("kolom" finds "kolommen"), accents and capitals don't matter ("categorieen" finds "Categorieën") and longer words tolerate a typo ("flexbx" finds "Flexbox").
+
+**Tip:** results link to `##` and `###` headings, so splitting a long theory page into well-named sections makes search much more useful. A heading like "Rijen en kolommen definiëren" makes a good result. "Deel 2" doesn't.
+
+---
+
 ## What gets generated
 
 The build pipeline runs before Vite and produces:
@@ -509,6 +531,7 @@ The build pipeline runs before Vite and produces:
 | `src/data/checklist.json` | `leeruitkomsten` from all sections |
 | `src/data/meetmoment-theorie.json` | `assessments/theory-assessment.md` _(if present)_ |
 | `src/data/meetmoment-praktijk.json` | `assessments/practical-assessment.md` _(if present)_ |
+| `src/data/search-index.json` | all of the above (see [Search](#search)). Loaded only when a student opens the search. |
 | `pages/weekN-theorie.html` | generated from template |
 | `pages/weekN-oefeningen.html` | generated from template |
 | `pages/weekN-meetmoment.html` | generated from template _(only if `quiz.md` exists)_ |

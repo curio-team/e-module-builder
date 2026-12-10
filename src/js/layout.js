@@ -1,5 +1,6 @@
 import '../css/main.css'
 import { sitePath } from './site-path.js'
+import { renderSearchTrigger } from './search/index.js'
 
 const MENU_SVG = `<svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 6h16M4 12h16M4 18h16" /></svg>`
 
@@ -31,7 +32,8 @@ export function mountLayout() {
           <button data-nav-toggle type="button" class="p-2 text-muted transition hover:text-ink md:hidden" aria-label="Menu openen">
             ${MENU_SVG}
           </button>
-          <div data-breadcrumbs></div>
+          <div data-breadcrumbs class="min-w-0"></div>
+          <div class="ml-auto shrink-0">${renderSearchTrigger()}</div>
         </div>
       </header>
       ${content}

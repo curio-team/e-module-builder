@@ -139,6 +139,10 @@ Test output:
 | A pure function exported from `src/js/` | `tests/validators.test.js` or a new `tests/<module>.test.js` |
 | The HTML-includes Vite plugin | `tests/html-includes.test.js` |
 | `build.mjs` output (new JSON shape, new page type) | `tests/build-pipeline.test.js` |
+| Search: what gets indexed / how it is split | `tests/search-index.test.js` (+ the search block in `tests/build-pipeline.test.js`) |
+| Search: dialog behaviour | `tests/search-ui.test.js` |
+
+Modules that import from `src/data/` (generated, so absent in this repo) cannot be loaded as-is in a test: mock the importing module, the way the search tests `vi.mock('../src/js/search/load-index.js')`.
 
 Vitest is configured in `vitest.config.js`. Timeouts are set to 60 s to accommodate the integration test's build step.
 
@@ -159,6 +163,9 @@ Produces a static site in `testbed/dist/` — the same output a real content pro
 | `vite.config.js` | Vite configuration factory (`createConfig`) |
 | `vite-plugin-html-includes.js` | Custom plugin: replaces `<!-- include:name -->` with partials |
 | `src/js/` | Frontend JavaScript (exercises, quiz, x-components, nav, …). Copied to consumer projects on every `build`/`dev` — do not patch locally in content projects. |
+| `src/js/search/` | Search dialog (`index.js`), lazy index loader, snippet highlighting, and `options.js`: the MiniSearch options **shared with `build.mjs`**. Change them in one place only, since an index only loads with the options it was built with. |
+| `src/js/heading-ids.js` | Heading anchor slugs, shared by `headings.js` (browser) and the search index (build) so result links always hit the right heading |
+| `src/lib/search-index.mjs` | Build-only: HTML → plain text, split at h2/h3, MiniSearch index creation |
 | `src/css/` | Tailwind CSS entry |
 | `src/partials/` | Shared HTML snippets (e.g. `head.html`) |
 | `templates/` | HTML stubs filled in by `build.mjs` |

@@ -1,11 +1,4 @@
-function slugify(text) {
-  return text
-    .toLowerCase()
-    .replace(/[^\w\s-]/g, '')
-    .replace(/\s+/g, '-')
-    .replace(/-+/g, '-')
-    .replace(/^-|-$/g, '')
-}
+import { createHeadingIdAllocator } from './heading-ids.js'
 
 function makeCopyButton(id) {
   const btn = document.createElement('button')
@@ -38,15 +31,10 @@ export function initHeadings(container) {
   const headings = [...container.querySelectorAll('h2, h3')]
   if (!headings.length) return
 
-  const usedIds = new Set()
+  const allocateId = createHeadingIdAllocator()
 
   for (const h of headings) {
-    let base = slugify(h.textContent.trim())
-    if (!base) base = 'heading'
-    let id = base
-    let n = 2
-    while (usedIds.has(id)) id = `${base}-${n++}`
-    usedIds.add(id)
+    const id = allocateId(h.textContent)
     h.id = id
     h.appendChild(makeCopyButton(id))
   }
