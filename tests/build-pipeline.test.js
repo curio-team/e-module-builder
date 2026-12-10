@@ -214,6 +214,21 @@ describe('build pipeline — search index', () => {
     expect(docs.some(d => d.href === '/pages/meetmoment-praktijk.html#inleveren')).toBe(true)
   })
 
+  it('numbers documents in reading order: navigation order, theory before exercises, assessments last', () => {
+    const { storedFields } = readJson('src/data/search-index.json')
+    const manifest = readJson('src/data/manifest.json')
+    const idOf = href => Number(Object.keys(storedFields).find(id => storedFields[id].href === href))
+
+    const theoryIds = manifest.curriculum.map(sec => idOf(`/pages/${sec.dirName}-theorie.html`))
+    expect(theoryIds).toEqual([...theoryIds].sort((a, b) => a - b))
+
+    expect(idOf('/pages/week1-theorie.html')).toBeLessThan(idOf('/pages/week1-theorie.html#wat-is-css-grid'))
+    expect(idOf('/pages/week1-theorie.html#wat-is-css-grid')).toBeLessThan(idOf('/pages/week1-theorie.html#container-en-items'))
+    expect(idOf('/pages/week1-theorie.html#container-en-items')).toBeLessThan(idOf('/pages/week1-oefening.html?id=1'))
+    expect(idOf('/pages/week1-oefening.html?id=1')).toBeLessThan(idOf('/pages/week1-oefening.html?id=2'))
+    expect(idOf('/pages/meetmoment-praktijk.html')).toBeGreaterThan(Math.max(...theoryIds))
+  })
+
   it('indexes quizzes by title only, never their questions or answers', () => {
     const quiz = storedDocs().find(d => d.href === '/pages/week1-meetmoment.html')
     expect(quiz).toMatchObject({ title: 'Meetmoment Week 1 — CSS Grid Basis', text: '' })

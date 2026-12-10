@@ -112,6 +112,32 @@ describe('search index', () => {
     expect(hrefs('flexbox kolommen').sort()).toEqual(['/a', '/c'])
   })
 
+  it('lists matches in reading order, not by score', () => {
+    const ordered = MiniSearch.loadJS(JSON.parse(JSON.stringify(createSearchIndex([
+      { title: 'Hoofdstuk 1', context: '', href: '/1', text: 'Terloops: een rechtenmatrix.' },
+      { title: 'Rechtenmatrix', context: '', href: '/2', text: 'De rechtenmatrix, de rechtenmatrix en nog eens de rechtenmatrix.' },
+      { title: 'Hoofdstuk 3', context: '', href: '/3', text: 'Vul je rechtenmatrix aan.' },
+    ]))), INDEX_OPTIONS)
+    expect(runSearch(ordered, 'rechtenmatrix').map((r) => r.href)).toEqual(['/1', '/2', '/3'])
+  })
+
+  it('only tolerates typos when nothing matches exactly, so near-misses never come first', () => {
+    const typos = MiniSearch.loadJS(JSON.parse(JSON.stringify(createSearchIndex([
+      { title: 'Vroeg', context: '', href: '/vroeg', text: 'Over rechtenmatrices.' },
+      { title: 'Laat', context: '', href: '/laat', text: 'Over de rechtenmatrix.' },
+    ]))), INDEX_OPTIONS)
+    expect(runSearch(typos, 'rechtenmatrix').map((r) => r.href)).toEqual(['/laat'])
+  })
+
+  it('lists any-word fallback results by how many words they contain, then reading order', () => {
+    const partial = MiniSearch.loadJS(JSON.parse(JSON.stringify(createSearchIndex([
+      { title: 'Een', context: '', href: '/een', text: 'grid' },
+      { title: 'Twee', context: '', href: '/twee', text: 'grid en flexbox' },
+      { title: 'Drie', context: '', href: '/drie', text: 'flexbox' },
+    ]))), INDEX_OPTIONS)
+    expect(runSearch(partial, 'grid flexbox subgrid').map((r) => r.href)).toEqual(['/twee', '/een', '/drie'])
+  })
+
   it('returns stored fields for rendering results', () => {
     expect(runSearch(index, 'flexbox')[0]).toMatchObject({ title: 'Flexbox', context: 'Week 3', href: '/c' })
   })

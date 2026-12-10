@@ -169,10 +169,15 @@ const woordzoekerData = { weeks: {}, module: [] }
 // Every page a student can read becomes searchable documents; long pages are
 // split at their h2/h3 headings so a result links straight to that anchor.
 // Quizzes are indexed by title only, so search never gives away answers.
+// Documents are collected per section and put in reading order in step 5c:
+// the browser lists matches in that order.
 
-const searchDocs = []
+const searchDocsBySection = new Map()
 
 function addSectionToSearch({ dirName, label, theory, summary, exercises, quizTitle, assignment }) {
+  const searchDocs = []
+  searchDocsBySection.set(dirName, searchDocs)
+
   searchDocs.push(...pageSearchDocuments({
     href: `/pages/${dirName}-theorie.html`,
     title: theory.title ?? label,
@@ -719,6 +724,11 @@ writeJson(SRC_DATA, 'meetmoment-theorie.json', theoryAssessmentData)
 writeJson(SRC_DATA, 'meetmoment-praktijk.json', practicalAssessmentData)
 
 // ─── 5c. search index ──────────────────────────────────────────────────────────
+
+// Reading order: sections as in the navigation (pages within a section in the
+// order addSectionToSearch added them), then the assessments. Each document's
+// id is its position, which is what the browser sorts results by.
+const searchDocs = allNavSections.flatMap(sec => searchDocsBySection.get(sec.dirName) ?? [])
 
 const assessmentContext = mod.assessmentSectionLabel ?? 'Afronding'
 if (hasTheoryAssessment) {

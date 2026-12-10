@@ -2,19 +2,33 @@ import { loadSearchIndex } from './load-index.js'
 import { escapeHtml, highlight, snippet } from './snippet.js'
 import { sitePath } from '../site-path.js'
 
-const MAX_RESULTS = 12
+// Results come in reading order rather than by score, so keep enough of them
+// that a strong match late in the module isn't cut off.
+const MAX_RESULTS = 50
 
 const SEARCH_SVG = `<svg class="search-icon" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M9 3.5a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11ZM2 9a7 7 0 1 1 12.45 4.39l3.08 3.08a.75.75 0 1 1-1.06 1.06l-3.08-3.08A7 7 0 0 1 2 9Z" clip-rule="evenodd" /></svg>`
 
 const isMac = () => /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)
 
-/** Search with all words required; when that finds nothing, settle for any word. */
+const byReadingOrder = (a, b) => a.id - b.id
+
+/**
+ * Matches in the order a student meets them in the module (build.mjs numbers the
+ * documents that way). The search gets looser only while it finds nothing:
+ * exact and partial words first, then typo-tolerant, then any of the words —
+ * those last ones listed by how many of the words they contain.
+ */
 export function runSearch(index, query) {
   const q = query.trim()
   if (!q) return []
-  let results = index.search(q)
-  if (!results.length) results = index.search(q, { combineWith: 'OR' })
-  return results.slice(0, MAX_RESULTS)
+
+  let results = index.search(q, { fuzzy: false })
+  if (!results.length) results = index.search(q)
+  if (results.length) return results.sort(byReadingOrder).slice(0, MAX_RESULTS)
+
+  return index.search(q, { combineWith: 'OR' })
+    .sort((a, b) => b.queryTerms.length - a.queryTerms.length || byReadingOrder(a, b))
+    .slice(0, MAX_RESULTS)
 }
 
 /** Topbar button that opens the search; mountLayout puts it in the page shell. */

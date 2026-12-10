@@ -497,7 +497,7 @@ erDiagram
 
 ## Search
 
-Every page has a **Zoeken** button in the top bar (or press <kbd>Ctrl</kbd>+<kbd>K</kbd> / <kbd>⌘</kbd>+<kbd>K</kbd>, or <kbd>/</kbd>). Students type a word and get the best-matching places in the whole module, with the matching words highlighted. Arrow keys and <kbd>Enter</kbd> work too.
+Every page has a **Zoeken** button in the top bar (or press <kbd>Ctrl</kbd>+<kbd>K</kbd> / <kbd>⌘</kbd>+<kbd>K</kbd>, or <kbd>/</kbd>). Students type a word and get every place in the module where it appears, in the order they meet them: sections as in the navigation, theory before exercises, top to bottom within a page. The matching words are highlighted. Arrow keys and <kbd>Enter</kbd> work too.
 
 You don't need to configure anything: the build creates the search index from your content every time. It covers:
 
@@ -511,7 +511,7 @@ You don't need to configure anything: the build creates the search index from yo
 
 Interactive components (`<x-keuzevraag>`, `<x-invul>`, …) and Mermaid diagram source are left out, so search never gives away answers. Code blocks are included, so searching for `grid-template-columns` finds the theory that uses it.
 
-The search forgives small slips. Partial words match ("kolom" finds "kolommen"), accents and capitals don't matter ("categorieen" finds "Categorieën") and longer words tolerate a typo ("flexbx" finds "Flexbox").
+The search forgives small slips. Partial words match ("kolom" finds "kolommen"), accents and capitals don't matter ("categorieen" finds "Categorieën") and longer words tolerate a typo ("flexbx" finds "Flexbox"). Typo matches only appear when nothing matches exactly. If no place has all the words, places with the most of them come first.
 
 **Tip:** results link to `##` and `###` headings, so splitting a long theory page into well-named sections makes search much more useful. A heading like "Rijen en kolommen definiëren" makes a good result. "Deel 2" doesn't.
 
